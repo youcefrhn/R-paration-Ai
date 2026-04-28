@@ -3,130 +3,136 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YOUCEF Smart Diagnostic PRO MAX</title>
+<title>Smart Diagnostic PRO</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
 <style>
-body {font-family:Tahome;background:#f4f6f9;margin:0}
-header {background:#023e8a;color:white;text-align:center;padding:15px}
-.card {background:white;margin:15px;padding:15px;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,0.1)}
-button {padding:10px;background:#0077b6;color:white;border:none;border-radius:5px;margin-top:10px}
+body {font-family:Tahoma;background:#f4f6f9;margin:0}
+header {background:#023e8a;color:#fff;padding:15px;text-align:center}
+.card {background:#fff;padding:15px;border-radius:10px;margin:15px;box-shadow:0 3px 10px rgba(0,0,0,0.1)}
+button {padding:10px;background:#0077b6;color:#fff;border:none;border-radius:5px;margin-top:10px;cursor:pointer}
 input {width:100%;padding:10px;margin-top:10px}
 .result {background:#e7f5ff;padding:15px;border-radius:10px;margin-top:15px}
-.suggest {padding:8px;border:1px solid #ccc;margin-top:5px;cursor:pointer}
-img {width:100%;max-width:200px;margin-top:10px}
+.suggest {background:#fff;border:1px solid #ccc;margin-top:5px;padding:8px;cursor:pointer}
 </style>
 </head>
 
 <body>
 
 <header>
-<h2>🧠 YOUCEF Smart Diagnostic PRO MAX</h2>
+<h2><i class="fa-solid fa-brain"></i> نظام التشخيص الذكي PRO</h2>
 </header>
 
-<!-- SEARCH -->
 <div class="card">
-<h3>🔎 بحث ذكي</h3>
-<input id="search" placeholder="اكتب كود أو عطل">
+<h3>🔎 بحث سريع بالكود أو العطل</h3>
+<input type="text" id="search" placeholder="مثال: E1 أو ماء أو حرارة">
 <div id="suggestions"></div>
 <div id="searchResult"></div>
 </div>
 
-<!-- INTERACTIVE -->
 <div class="card">
 <h3>🧠 تشخيص تفاعلي</h3>
-<div id="questions"></div>
+<div id="questionBox"></div>
 </div>
 
 <script>
-// DATABASE
 const db = [
-{key:"E1",text:"لا يدخل الماء",cause:"صمام ماء / ضغط ضعيف",fix:"تنظيف الفلتر + فحص الصمام",img:"https://i.imgur.com/8QfQZQp.png"},
-{key:"E2",text:"لا يتم تصريف",cause:"مضخة أو انسداد",fix:"تنظيف المضخة",img:"https://i.imgur.com/5cX1KxA.png"},
-{key:"E3",text:"خطأ حرارة",cause:"NTC أو TRIAC",fix:"فحص NTC والترياك",img:"https://i.imgur.com/9Q1Z6KZ.png"},
-{key:"NO POWER",text:"الجهاز لا يعمل",cause:"SMPS أو فيوز",fix:"فحص الفيوز والمكثفات",img:"https://i.imgur.com/2s9X8bX.png"}
+{key:"E1",text:"مشكلة دخول الماء",cause:"صمام الماء أو ضغط ضعيف",fix:"تنظيف الفلتر + فحص الصمام"},
+{key:"E2",text:"مشكلة تصريف",cause:"مضخة أو انسداد",fix:"تنظيف المضخة"},
+{key:"E3",text:"خطأ حرارة",cause:"NTC أو TRIAC",fix:"فحص NTC والترياك"},
+{key:"IE",text:"LG لا يدخل ماء",cause:"صمام الماء",fix:"تنظيف أو تبديل"},
+{key:"OE",text:"LG لا يصرف",cause:"مضخة",fix:"تنظيف الفلتر"},
+{key:"NO POWER",text:"لا يعمل",cause:"SMPS أو فيوز",fix:"فحص الفيوز والمكثفات"},
+{key:"NO HEAT",text:"لا يسخن",cause:"سخان أو NTC",fix:"قياس المقاومة"}
 ];
 
-// SEARCH
-search.oninput = () => {
-    let val = search.value.toLowerCase();
-    suggestions.innerHTML="";
+// SEARCH + SUGGEST
+document.getElementById("search").addEventListener("input", function(){
+    let val = this.value.toLowerCase();
+    let sug = document.getElementById("suggestions");
+    sug.innerHTML = "";
 
-    db.forEach(d=>{
-        if(d.key.toLowerCase().includes(val) || d.text.includes(val)){
-            let div=document.createElement("div");
+    if(val.length < 1) return;
+
+    db.forEach(item=>{
+        if(item.key.toLowerCase().includes(val) || item.text.includes(val)){
+            let div = document.createElement("div");
             div.className="suggest";
-            div.innerText=d.key+" - "+d.text;
-            div.onclick=()=>show(d);
-            suggestions.appendChild(div);
+            div.innerText = item.key + " - " + item.text;
+            div.onclick=()=>showResult(item);
+            sug.appendChild(div);
         }
     });
-}
+});
 
-function show(d){
-    searchResult.innerHTML=`
+function showResult(item){
+    document.getElementById("searchResult").innerHTML = `
     <div class="result">
-    <h3>${d.text}</h3>
-    <p><b>السبب:</b> ${d.cause}</p>
-    <p><b>الحل:</b> ${d.fix}</p>
-    <img src="${d.img}">
-    <button onclick="speak('${d.text} السبب ${d.cause} الحل ${d.fix}')">🔊 استماع</button>
+    <h3>${item.text}</h3>
+    <p><b>السبب:</b> ${item.cause}</p>
+    <p><b>الحل:</b> ${item.fix}</p>
     </div>`;
 }
 
-// VOICE
-function speak(text){
-    let msg = new SpeechSynthesisUtterance(text);
-    msg.lang="ar-SA";
-    speechSynthesis.speak(msg);
-}
-
 // DECISION TREE
-let step=0;
+let step = 0;
 
-function next(){
-    if(step===0){
-        questions.innerHTML=`
-        هل تعمل الغسالة؟
+function nextStep(answer){
+    const box = document.getElementById("questionBox");
+
+    if(step === 0){
+        box.innerHTML = `
+        هل الغسالة تعمل؟
         <br>
-        <button onclick="step=1; next()">نعم</button>
-        <button onclick="showDiag('NO POWER')">لا</button>`;
+        <button onclick="step=1; nextStep(true)">نعم</button>
+        <button onclick="step=10; nextStep(false)">لا</button>`;
     }
-    else if(step===1){
-        questions.innerHTML=`
+
+    else if(step === 1){
+        box.innerHTML = `
         هل تمتلئ بالماء؟
         <br>
-        <button onclick="step=2; next()">نعم</button>
+        <button onclick="step=2; nextStep(true)">نعم</button>
         <button onclick="showDiag('E1')">لا</button>`;
     }
-    else if(step===2){
-        questions.innerHTML=`
-        هل تصرف الماء؟
+
+    else if(step === 2){
+        box.innerHTML = `
+        هل تسخن؟
         <br>
         <button onclick="showDiag('OK')">نعم</button>
-        <button onclick="showDiag('E2')">لا</button>`;
+        <button onclick="showDiag('E3')">لا</button>`;
+    }
+
+    else if(step === 10){
+        showDiag("NO POWER");
     }
 }
 
 function showDiag(code){
+    let item = db.find(d=>d.key===code);
+    const box = document.getElementById("questionBox");
+
     if(code==="OK"){
-        questions.innerHTML=`<div class="result">✅ الجهاز يعمل بشكل طبيعي</div>`;
+        box.innerHTML = `<div class="result">✅ الجهاز يعمل بشكل طبيعي</div>`;
         return;
     }
-    let d=db.find(x=>x.key===code);
-    show(d);
+
+    if(item){
+        box.innerHTML = `
+        <div class="result">
+        <h3>${item.text}</h3>
+        <p><b>السبب:</b> ${item.cause}</p>
+        <p><b>الحل:</b> ${item.fix}</p>
+        </div>`;
+    }
 }
 
-next();
-
-// PWA SERVICE WORKER
-if('serviceWorker' in navigator){
-navigator.serviceWorker.register('sw.js');
-}
+nextStep();
 </script>
 
-<footer style="text-align:center;background:#023e8a;color:white;padding:15px">
+<footer style="text-align:center;padding:20px;background:#023e8a;color:white">
 YOUCEF-IGEE
 </footer>
 
