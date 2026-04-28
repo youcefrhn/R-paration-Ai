@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOUCEF Smart Diagnostic PRO MAX</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body {font-family:Tahome;background:#f4f6f9;margin:0}
+header {background:#023e8a;color:white;text-align:center;padding:15px}
+.card {background:white;margin:15px;padding:15px;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,0.1)}
+button {padding:10px;background:#0077b6;color:white;border:none;border-radius:5px;margin-top:10px}
+input {width:100%;padding:10px;margin-top:10px}
+.result {background:#e7f5ff;padding:15px;border-radius:10px;margin-top:15px}
+.suggest {padding:8px;border:1px solid #ccc;margin-top:5px;cursor:pointer}
+img {width:100%;max-width:200px;margin-top:10px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🧠 YOUCEF Smart Diagnostic PRO MAX</h2>
+</header>
+
+<!-- SEARCH -->
+<div class="card">
+<h3>🔎 بحث ذكي</h3>
+<input id="search" placeholder="اكتب كود أو عطل">
+<div id="suggestions"></div>
+<div id="searchResult"></div>
+</div>
+
+<!-- INTERACTIVE -->
+<div class="card">
+<h3>🧠 تشخيص تفاعلي</h3>
+<div id="questions"></div>
+</div>
+
+<script>
+// DATABASE
+const db = [
+{key:"E1",text:"لا يدخل الماء",cause:"صمام ماء / ضغط ضعيف",fix:"تنظيف الفلتر + فحص الصمام",img:"https://i.imgur.com/8QfQZQp.png"},
+{key:"E2",text:"لا يتم تصريف",cause:"مضخة أو انسداد",fix:"تنظيف المضخة",img:"https://i.imgur.com/5cX1KxA.png"},
+{key:"E3",text:"خطأ حرارة",cause:"NTC أو TRIAC",fix:"فحص NTC والترياك",img:"https://i.imgur.com/9Q1Z6KZ.png"},
+{key:"NO POWER",text:"الجهاز لا يعمل",cause:"SMPS أو فيوز",fix:"فحص الفيوز والمكثفات",img:"https://i.imgur.com/2s9X8bX.png"}
+];
+
+// SEARCH
+search.oninput = () => {
+    let val = search.value.toLowerCase();
+    suggestions.innerHTML="";
+
+    db.forEach(d=>{
+        if(d.key.toLowerCase().includes(val) || d.text.includes(val)){
+            let div=document.createElement("div");
+            div.className="suggest";
+            div.innerText=d.key+" - "+d.text;
+            div.onclick=()=>show(d);
+            suggestions.appendChild(div);
+        }
+    });
+}
+
+function show(d){
+    searchResult.innerHTML=`
+    <div class="result">
+    <h3>${d.text}</h3>
+    <p><b>السبب:</b> ${d.cause}</p>
+    <p><b>الحل:</b> ${d.fix}</p>
+    <img src="${d.img}">
+    <button onclick="speak('${d.text} السبب ${d.cause} الحل ${d.fix}')">🔊 استماع</button>
+    </div>`;
+}
+
+// VOICE
+function speak(text){
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang="ar-SA";
+    speechSynthesis.speak(msg);
+}
+
+// DECISION TREE
+let step=0;
+
+function next(){
+    if(step===0){
+        questions.innerHTML=`
+        هل تعمل الغسالة؟
+        <br>
+        <button onclick="step=1; next()">نعم</button>
+        <button onclick="showDiag('NO POWER')">لا</button>`;
+    }
+    else if(step===1){
+        questions.innerHTML=`
+        هل تمتلئ بالماء؟
+        <br>
+        <button onclick="step=2; next()">نعم</button>
+        <button onclick="showDiag('E1')">لا</button>`;
+    }
+    else if(step===2){
+        questions.innerHTML=`
+        هل تصرف الماء؟
+        <br>
+        <button onclick="showDiag('OK')">نعم</button>
+        <button onclick="showDiag('E2')">لا</button>`;
+    }
+}
+
+function showDiag(code){
+    if(code==="OK"){
+        questions.innerHTML=`<div class="result">✅ الجهاز يعمل بشكل طبيعي</div>`;
+        return;
+    }
+    let d=db.find(x=>x.key===code);
+    show(d);
+}
+
+next();
+
+// PWA SERVICE WORKER
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('sw.js');
+}
+</script>
+
+<footer style="text-align:center;background:#023e8a;color:white;padding:15px">
+YOUCEF-IGEE
+</footer>
+
+</body>
+</html>
