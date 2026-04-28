@@ -3,136 +3,319 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Diagnostic PRO</title>
+<title>الدليل التقني للوحة الغسالة</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
 <style>
-body {font-family:Tahoma;background:#f4f6f9;margin:0}
-header {background:#023e8a;color:#fff;padding:15px;text-align:center}
-.card {background:#fff;padding:15px;border-radius:10px;margin:15px;box-shadow:0 3px 10px rgba(0,0,0,0.1)}
-button {padding:10px;background:#0077b6;color:#fff;border:none;border-radius:5px;margin-top:10px;cursor:pointer}
-input {width:100%;padding:10px;margin-top:10px}
-.result {background:#e7f5ff;padding:15px;border-radius:10px;margin-top:15px}
-.suggest {background:#fff;border:1px solid #ccc;margin-top:5px;padding:8px;cursor:pointer}
+body {
+    font-family: "Tahoma", sans-serif;
+    margin: 0;
+    background: #f4f6f9;
+    color: #333;
+}
+
+header {
+    background: linear-gradient(135deg, #0077b6, #023e8a);
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+section {
+    padding: 20px;
+}
+
+h2 {
+    border-right: 5px solid #0077b6;
+    padding-right: 10px;
+}
+
+.card-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 15px;
+}
+
+.card {
+    background: white;
+    border-radius: 10px;
+    padding: 15px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: scale(1.02);
+}
+
+.icon {
+    font-size: 25px;
+    color: #0077b6;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th {
+    background: #0077b6;
+    color: white;
+}
+
+.table th, .table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+}
+
+/* Responsive تحويل الجداول إلى بطاقات */
+@media (max-width: 768px) {
+    .table thead {
+        display: none;
+    }
+
+    .table, .table tbody, .table tr, .table td {
+        display: block;
+        width: 100%;
+    }
+
+    .table tr {
+        margin-bottom: 15px;
+        background: white;
+        padding: 10px;
+        border-radius: 10px;
+    }
+
+    .table td {
+        text-align: right;
+        padding: 8px;
+        border: none;
+        position: relative;
+    }
+
+    .table td::before {
+        content: attr(data-label);
+        font-weight: bold;
+        color: #0077b6;
+        display: block;
+    }
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    background: #023e8a;
+    color: white;
+    font-weight: bold;
+}
 </style>
+
 </head>
 
 <body>
 
 <header>
-<h2><i class="fa-solid fa-brain"></i> نظام التشخيص الذكي PRO</h2>
+<h1><i class="fa-solid fa-gears"></i> الدليل التقني للوحة الغسالة</h1>
+<p>تشخيص وإصلاح أعطال الغسالات الإلكترونية</p>
 </header>
+<section>
+<h2><i class="fa-solid fa-brain icon"></i> نظام التشخيص الذكي</h2>
 
 <div class="card">
-<h3>🔎 بحث سريع بالكود أو العطل</h3>
-<input type="text" id="search" placeholder="مثال: E1 أو ماء أو حرارة">
-<div id="suggestions"></div>
-<div id="searchResult"></div>
-</div>
+<label>أدخل كود الخطأ أو العطل:</label>
+<input type="text" id="errorInput" placeholder="مثال: E1 أو لا تسخن" style="width:100%; padding:10px; margin-top:10px;">
 
-<div class="card">
-<h3>🧠 تشخيص تفاعلي</h3>
-<div id="questionBox"></div>
+<button onclick="diagnose()" style="margin-top:10px; padding:10px; background:#0077b6; color:white; border:none; border-radius:5px;">
+تشخيص
+</button>
+
+<div id="result" style="margin-top:20px;"></div>
 </div>
+</section>
 
 <script>
-const db = [
-{key:"E1",text:"مشكلة دخول الماء",cause:"صمام الماء أو ضغط ضعيف",fix:"تنظيف الفلتر + فحص الصمام"},
-{key:"E2",text:"مشكلة تصريف",cause:"مضخة أو انسداد",fix:"تنظيف المضخة"},
-{key:"E3",text:"خطأ حرارة",cause:"NTC أو TRIAC",fix:"فحص NTC والترياك"},
-{key:"IE",text:"LG لا يدخل ماء",cause:"صمام الماء",fix:"تنظيف أو تبديل"},
-{key:"OE",text:"LG لا يصرف",cause:"مضخة",fix:"تنظيف الفلتر"},
-{key:"NO POWER",text:"لا يعمل",cause:"SMPS أو فيوز",fix:"فحص الفيوز والمكثفات"},
-{key:"NO HEAT",text:"لا يسخن",cause:"سخان أو NTC",fix:"قياس المقاومة"}
-];
-
-// SEARCH + SUGGEST
-document.getElementById("search").addEventListener("input", function(){
-    let val = this.value.toLowerCase();
-    let sug = document.getElementById("suggestions");
-    sug.innerHTML = "";
-
-    if(val.length < 1) return;
-
-    db.forEach(item=>{
-        if(item.key.toLowerCase().includes(val) || item.text.includes(val)){
-            let div = document.createElement("div");
-            div.className="suggest";
-            div.innerText = item.key + " - " + item.text;
-            div.onclick=()=>showResult(item);
-            sug.appendChild(div);
-        }
-    });
-});
-
-function showResult(item){
-    document.getElementById("searchResult").innerHTML = `
-    <div class="result">
-    <h3>${item.text}</h3>
-    <p><b>السبب:</b> ${item.cause}</p>
-    <p><b>الحل:</b> ${item.fix}</p>
-    </div>`;
-}
-
-// DECISION TREE
-let step = 0;
-
-function nextStep(answer){
-    const box = document.getElementById("questionBox");
-
-    if(step === 0){
-        box.innerHTML = `
-        هل الغسالة تعمل؟
-        <br>
-        <button onclick="step=1; nextStep(true)">نعم</button>
-        <button onclick="step=10; nextStep(false)">لا</button>`;
+const database = {
+    "E1": {
+        problem: "لا يوجد دخول ماء",
+        cause: "صمام الماء أو ضغط ضعيف أو حساس مستوى",
+        solution: "فحص الصمام + تنظيف الفلتر + التأكد من الضغط"
+    },
+    "E2": {
+        problem: "لا يتم تصريف الماء",
+        cause: "مضخة الصرف أو انسداد",
+        solution: "تنظيف المضخة أو استبدالها"
+    },
+    "E3": {
+        problem: "خطأ في الحرارة",
+        cause: "NTC أو TRIAC",
+        solution: "قياس NTC وفحص الترياك"
+    },
+    "OE": {
+        problem: "خطأ تصريف (LG)",
+        cause: "مضخة أو خرطوم",
+        solution: "تنظيف الفلتر وفحص المضخة"
+    },
+    "IE": {
+        problem: "خطأ تعبئة الماء",
+        cause: "صمام الماء",
+        solution: "تنظيف أو استبدال الصمام"
+    },
+    "NO POWER": {
+        problem: "الجهاز لا يعمل",
+        cause: "SMPS أو فيوز",
+        solution: "فحص الفيوز والمكثفات"
+    },
+    "NO HEAT": {
+        problem: "لا تسخين",
+        cause: "NTC أو سخان أو TRIAC",
+        solution: "فحص المقاومة والترياك"
     }
+};
 
-    else if(step === 1){
-        box.innerHTML = `
-        هل تمتلئ بالماء؟
-        <br>
-        <button onclick="step=2; nextStep(true)">نعم</button>
-        <button onclick="showDiag('E1')">لا</button>`;
-    }
+function diagnose() {
+    let input = document.getElementById("errorInput").value.toUpperCase().trim();
+    let resultDiv = document.getElementById("result");
 
-    else if(step === 2){
-        box.innerHTML = `
-        هل تسخن؟
-        <br>
-        <button onclick="showDiag('OK')">نعم</button>
-        <button onclick="showDiag('E3')">لا</button>`;
-    }
+    if (database[input]) {
+        let data = database[input];
 
-    else if(step === 10){
-        showDiag("NO POWER");
+        resultDiv.innerHTML = `
+        <div style="background:#e7f5ff; padding:15px; border-radius:10px;">
+            <h3>🔍 النتيجة:</h3>
+            <p><b>العطل:</b> ${data.problem}</p>
+            <p><b>السبب:</b> ${data.cause}</p>
+            <p><b>الحل:</b> ${data.solution}</p>
+        </div>
+        `;
+    } else {
+        resultDiv.innerHTML = `
+        <div style="background:#fff3cd; padding:15px; border-radius:10px;">
+            ⚠️ الكود غير موجود، حاول كتابة كود آخر أو وصف العطل
+        </div>
+        `;
     }
 }
-
-function showDiag(code){
-    let item = db.find(d=>d.key===code);
-    const box = document.getElementById("questionBox");
-
-    if(code==="OK"){
-        box.innerHTML = `<div class="result">✅ الجهاز يعمل بشكل طبيعي</div>`;
-        return;
-    }
-
-    if(item){
-        box.innerHTML = `
-        <div class="result">
-        <h3>${item.text}</h3>
-        <p><b>السبب:</b> ${item.cause}</p>
-        <p><b>الحل:</b> ${item.fix}</p>
-        </div>`;
-    }
-}
-
-nextStep();
 </script>
+<section>
+<h2><i class="fa-solid fa-microchip icon"></i> المكونات الرئيسية</h2>
 
-<footer style="text-align:center;padding:20px;background:#023e8a;color:white">
+<div class="card-container">
+
+<div class="card">
+<h3>MCU</h3>
+<p>العقل المدبر للغسالة، يتحكم في جميع العمليات.</p>
+<p><b>عطل شائع:</b> توقف كامل الجهاز</p>
+</div>
+
+<div class="card">
+<h3>SMPS</h3>
+<p>وحدة تغذية الطاقة (5V / 12V)</p>
+<p><b>عطل:</b> الجهاز لا يشتغل</p>
+</div>
+
+<div class="card">
+<h3>TRIAC</h3>
+<p>التحكم في السخانة والمحرك</p>
+<p><b>عطل:</b> سخان يعمل باستمرار</p>
+</div>
+
+<div class="card">
+<h3>Relay</h3>
+<p>تشغيل المحرك أو المضخة</p>
+<p><b>عطل:</b> تشغيل متقطع</p>
+</div>
+
+<div class="card">
+<h3>NTC</h3>
+<p>قياس الحرارة</p>
+<p><b>عطل:</b> كود خطأ حرارة</p>
+</div>
+
+</div>
+</section>
+
+<section>
+<h2><i class="fa-solid fa-triangle-exclamation icon"></i> الأعطال الشائعة</h2>
+
+<table class="table">
+<thead>
+<tr>
+<th>العطل</th>
+<th>السبب</th>
+<th>الحل</th>
+</tr>
+</thead>
+<tbody>
+
+<tr>
+<td data-label="العطل">لا تعمل الغسالة</td>
+<td data-label="السبب">SMPS أو فيوز</td>
+<td data-label="الحل">فحص وتبديل</td>
+</tr>
+
+<tr>
+<td data-label="العطل">لا تسخن</td>
+<td data-label="السبب">NTC أو TRIAC</td>
+<td data-label="الحل">فحص واستبدال</td>
+</tr>
+
+<tr>
+<td data-label="العطل">لا تصرف الماء</td>
+<td data-label="السبب">مضخة</td>
+<td data-label="الحل">تنظيف أو تغيير</td>
+</tr>
+
+<tr>
+<td data-label="العطل">امتلاء زائد</td>
+<td data-label="السبب">حساس مستوى</td>
+<td data-label="الحل">تنظيف الخرطوم</td>
+</tr>
+
+</tbody>
+</table>
+</section>
+
+<section>
+<h2><i class="fa-solid fa-screwdriver-wrench icon"></i> خطوات التشخيص</h2>
+
+<div class="card-container">
+
+<div class="card">
+<h3>1. فحص بصري</h3>
+<p>تحقق من احتراق أو انتفاخ مكثفات</p>
+</div>
+
+<div class="card">
+<h3>2. قياس الجهد</h3>
+<p>5V و 12V أساسيين</p>
+</div>
+
+<div class="card">
+<h3>3. عزل المشكلة</h3>
+<p>تتبع من MCU إلى الحمل</p>
+</div>
+
+<div class="card">
+<h3>4. الإصلاح</h3>
+<p>استبدال القطع التالفة</p>
+</div>
+
+</div>
+</section>
+
+<section>
+<h2><i class="fa-solid fa-bolt icon"></i> قواعد السلامة</h2>
+
+<ul>
+<li>افصل الكهرباء قبل العمل</li>
+<li>انتظر تفريغ المكثفات</li>
+<li>لا تعمل بيد مبللة</li>
+<li>استعمل لمبة حماية</li>
+</ul>
+</section>
+
+<footer>
 YOUCEF-IGEE
 </footer>
 
